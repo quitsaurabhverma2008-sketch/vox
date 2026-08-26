@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+/**
+ * vox-agent — one-command launcher for the VOX AI Calling Agent.
+ *
+ *   npm install -g vox-agent
+ *   vox-agent            ← first run: bootstraps venv + deps (~2 min)
+ *                          then starts server → http://localhost:8000
+ *
+ * The npm tarball ships the full Python source under app/, so no git
+ * clone is needed. Bootstrap happens once and is cached by version.
+ */
+'use strict';
+
+const { execSync, spawn } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const APP_SRC = path.join(__dirname, '..', 'app');
+const TARGET = path.join(os.homedir(), '.vox-agent');
+const MARKER = path.join(TARGET, '.installed');
+
+function log(msg) { console.log(`\x1b[1;36m▸\x1b[0m ${msg}`); }
+function ok(msg) { console.log(`\x1b[1;32m✔\x1b[0m ${msg}`); }
+function die(msg) { console.error(`\x1b[1;31m✗ ${msg}\x1b[0m`); process.exit(1); }
+
+function sh(cmd, opts = {}) {
+  return execSync(cmd, { stdio: 'inherit', ...opts });
+}
+
+function findPython() {
+  for (const c of ['python3.12', 'python3.11', 'python3.10', 'python3', 'python']) {
+    try {
+      const v = execSync(`${c} --version`).toString();
+      const minor = parseInt((v.match(/Python (\d+)\.(\d+)/) || [])[2] || '0', 10);
+      const major = parseInt((v.match(/Python (\d+)\.(\d+)/) || [])[1] || '0', 10);
+      if (major >= 3 && minor >= 10) return c;
+    } catch { /* next */ }
+  }
+  die('Python ≥3.10 not found — https://python.org se install karo.');
+}
+
+function main() {
+  console.log('\x1b[1;35m╔══════════════════════════════════════╗' +
+              '\n║  VOX · AI Calling Agent  v' +
+              require('../package.json').version.padEnd(11) + '║' +
+              '\n╚══════════════════════════════════════╝\x1b[0m');
+
+  // 1 ── python
+  const py = findPython();
+  ok(`python: ${execSync(`${py} --version`).toString().trim()}`);
+
+  // 2 ── copy/update app source
+  if (!fs.existsSync(APP_SRC)) {
+    die('package corrupt: app/ missing. Reinstall: npm i -g vox-agent');
+  }
+  fs.mkdirSync(TARGET, { recursive: true });
+  log(`syncing source → ${TARGET}`);
+  fs.cpSync(APP_SRC, TARGET, { recursive: true, force: true });
+
+  // 3 ── venv + deps (skip if already installed & requirements unchanged)
+  const reqHash = require('crypto')
+    .createHash('sha1')
+    .update(fs.readFileSync(path.join(TARGET, 'requirements.txt')))
+    .digest('hex').slice(0, 8);
+
+  const venvBin = process.platform === 'win32'
+    ? path.join(TARGET, 'venv', 'Scripts') : path.join(TARGET, 'venv', 'bin');
+  const pip = path.join(venvBin, process.platform === 'win32' ? 'pip.exe' : 'pip');
+
+  if (!fs.existsSync(pip)) {
+    log('creating virtual environment…');
+    sh(`${py} -m venv "${path.join(TARGET, 'venv')}"`);
+  }
+  if (fs.readFileSync(MARKER || '/nonexistent', 'utf8').trim() !== reqHash
+      || !fs.existsSync(MARKER)) {
+    log('installing python dependencies (~150 MB, one-time)…');
+    sh(`"${pip}" install --upgrade pip -q`);
+    sh(`"${pip}" install -r "${path.join(TARGET, 'requirements.txt')}" -q`);
+    fs.writeFileSync(MARKER, reqHash);
+    ok('dependencies ready');
+  } else {
+    ok('dependencies cached');
+  }
+
+  // 4 ── whatsapp sidecar (optional)
+  const sidecarModules = path.join(TARGET, 'whatsapp', 'sidecar', 'node_modules');
+  if (process.platform !== 'win32') {
+    try { execSync('node --version', { stdio: 'ignore' });
+      if (!fs.existsSync(sidecar_modules)) {
+        log('whatsapp sidecar deps (npm)…');
+        sh('npm install --no-audit --no-fund --allow-git=all --silent',
+           { cwd: path.join(TARGET, 'whatsapp', 'sidecar') });
+      }
+      ok('sidecar ready');
+    } catch {
+      console.log('\x1b[1;33m▲ Node missing — WhatsApp channel off (baaki sab chalega)\x1b[0m');
+    }
+  }
+
+  // 5 ── launch
+  const pyExe = path.join(venvBin, process.platform === 'win32' ? 'python.exe' : 'python');
+  ok('starting VOX → http://localhost:8000\n');
+  const child = spawn(pyExe, ['main.py'], {
+    cwd: TARGET, stdio: 'inherit',
+    env: { ...process.env },
+  });
+  child.on('exit', (c) => process.exit(c ?? 0));
+}
+
+main();

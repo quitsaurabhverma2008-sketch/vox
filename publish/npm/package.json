@@ -1,0 +1,20 @@
+{
+  "name": "vox-agent",
+  "version": "2.1.0",
+  "description": "Self-hosted AI Calling Agent — browser softphone + WhatsApp channel + 20-provider LLM gateway (Whisper STT, Ollama/Groq/Gemini, Edge-TTS). One command: vox-agent",
+  "keywords": [
+    "ai", "voice-agent", "calling", "whatsapp", "whisper",
+    "ollama", "llm-gateway", "tts", "self-hosted", "sip"
+  ],
+  "homepage": "https://github.com/quitsaurabhverma2008-sketch/vox-ai-calling-agent#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quitsaurabhverma2008-sketch/vox-ai-calling-agent.git"
+  },
+  "license": "MIT",
+  "author": "VOX Contributors",
+  "bin": { "vox-agent": "bin/cli.js" },
+  "files": ["bin/", "app/"],
+  "engines": { "node": ">=14" },
+  "preferGlobal": true
+}
