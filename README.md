@@ -69,6 +69,71 @@ URL daalo — done.
 
 Full architecture: [ARCHITECTURE.md](ARCHITECTURE.md)
 
+## ✨ Full Feature List
+
+**Voice Pipeline**
+- Energy VAD with adaptive noise floor + 700ms turn-end detection
+- Faster-Whisper STT (GPU float16 / CPU int8 auto-fallback)
+- Half-duplex mic guard — echo/self-transcription impossible
+- Edge-TTS neural voices: English, Hindi, Hinglish (6+ voices)
+
+**Channels**
+- Browser softphone: dialpad, live VU meter, waveform, transcript bubbles
+- WhatsApp: QR **and** 8-digit pairing, voice-note in/out (ffmpeg Opus),
+  per-contact memory, 30-min session gap detection
+- Virtual extensions: CRUD from dashboard, busy-state tracking
+
+**LLM Gateway**
+- 20 vetted providers · single OpenAI-format code path
+- Auto-fallback chain (configurable primary + chain order)
+- Live model discovery cached server-side (417 models on OpenRouter!)
+- Searchable model browser with FREE chips on `:free` variants
+- Keys stored locally (`data/secrets.json`, chmod 600) or env vars
+- Custom gateway support: LiteLLM proxy, OmniRoute, anything OpenAI-compat
+
+**Dashboard & TUI**
+- 9-section web console + 4-pane terminal TUI, same data both sides
+- Persistent call history: peer, duration, full transcripts, latencies
+- Setup wizard (web checklist + terminal `--setup` flow)
+- Live signal log with level filters and WebSocket streaming
+
+## 🔌 API Reference (quick)
+
+| Endpoint | Kya karta hai |
+|---|---|
+| `GET /api/health` | engines, cpu/ram, sessions |
+| `GET/POST /api/settings` | prompt, voice, provider, rate |
+| `GET/POST/DELETE /api/providers…` | catalog, keys, test, models |
+| `GET/POST/DELETE /api/extensions` | virtual lines CRUD |
+| `POST /api/calls` + `WS /ws/audio/{id}` | place call, binary PCM channel |
+| `GET /api/history?q=&channel=` | searchable transcripts |
+| `WS /ws/logs` | live signal stream |
+| `GET /api/whatsapp/status·qr` | pairing state, QR image |
+| `POST /api/whatsapp/test-inbound` | pipeline self-test |
+
+## 📁 Project Structure
+
+```
+├── main.py / vox_cli.py     # entry: serve | --setup | --tui
+├── config.py                # env-overridable settings
+├── install.sh|.bat          # one-command system installer
+├── core/
+│   ├── vad.py               # energy VAD, adaptive floor
+│   ├── stt_engine.py        # Whisper lazy loader
+│   ├── llm_engine.py        # façade → gateway
+│   ├── tts_engine.py        # Edge-TTS
+│   ├── audio_bridge.py      # turn state-machine + metrics
+│   ├── history.py           # persistent transcripts
+│   ├── sip_server.py        # extensions/calls (+ARI stub)
+│   ├── channels/{base,whatsapp}.py
+│   └── providers/{catalog,gateway}.py
+├── server/app.py            # FastAPI REST + WS
+├── static/js/{worklet,phone,terminal,app}.js
+├── templates/index.html     # control-room UI
+├── tui.py                   # Textual terminal dashboard
+└── whatsapp/sidecar/        # Node Baileys bridge
+```
+
 ## Config quick reference
 
 | Env | Default | |
