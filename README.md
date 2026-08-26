@@ -19,6 +19,23 @@ bash install.sh
 ```
 **Windows:** `install.bat` double-click karo.
 
+**Bina clone ke (curl | bash):**
+```bash
+curl -fsSL https://raw.githubusercontent.com/quitsaurabhverma2008-sketch/vox-ai-calling-agent/main/remote-install.sh | bash
+```
+
+**npm se (GitHub Packages):**
+```bash
+# ek baar: apna GitHub token (read:packages) ~/.npmrc me daalo
+echo "@quitsaurabhverma2008-sketch:registry=https://npm.pkg.github.com/" >> ~/.npmrc
+echo "//npm.pkg.github.com/:_authToken=YOUR_GITHUB_TOKEN" >> ~/.npmrc
+
+npm install -g @quitsaurabhverma2008-sketch/vox-agent
+vox-agent          # ← bootstrap + server start, sab automatic
+```
+*(plain `vox-agent` naam wala public npm release bhi aa raha hai — NPM_TOKEN "
+  "secret set hote hi `git tag` se auto-publish)*
+
 Script sab khud karta hai — Python check/install, Node check/install,
 ffmpeg, venv, pip deps (~150 MB), npm sidecar deps. Bas chahiye:
 internet aur sudo (apt/dnf/pacman/brew me se jo mile).
