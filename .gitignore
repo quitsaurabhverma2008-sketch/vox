@@ -1,0 +1,21 @@
+# runtime data / secrets (never commit)
+data/
+whatsapp/sidecar/session/
+*.log
+
+# python
+venv/
+bgvenv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# node
+node_modules/
+
+# os / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

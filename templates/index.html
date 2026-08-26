@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0A0E14">
+<title>VOX · AI Calling Agent Control Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ── tokens ─────────────────────────────────────────────────────── */
+:root {
+  --void:   #0A0E14;
+  --panel:  #10161F;
+  --panel2: #161E2A;
+  --line:   #223042;
+  --amber:  #FFB224;
+  --cyan:   #3DD6F5;
+  --green:  #43D9A3;
+  --red:    #FF5C5C;
+  --text:   #DEE7F0;
+  --muted:  #8296AC;
+  --faint:  #4A5A70;
+  --display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --body:    "Inter", ui-sans-serif, system-ui, sans-serif;
+  --mono:    "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --ring: 0 0 0 2px var(--void), 0 0 0 4px var(--cyan);
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  background: var(--void);
+  background-image:
+    radial-gradient(1200px 500px at 85% -10%, rgba(61,214,245,.05), transparent 60%),
+    radial-gradient(900px 400px at -10% 110%, rgba(255,178,36,.04), transparent 60%);
+  color: var(--text);
+  font: 400 14px/1.55 var(--body);
+}
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+h1, h2, h3 { font-family: var(--display); margin: 0; }
+
+.skip-link {
+  position: absolute; left: -9999px; top: 12px; z-index: 100;
+  background: var(--cyan); color: var(--void);
+  padding: 8px 16px; border-radius: 8px; font-weight: 600;
+}
+.skip-link:focus { left: 12px; }
+
+button, select, textarea, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 6px; }
+::selection { background: rgba(61,214,245,.25); }
+
+/* ── masthead ───────────────────────────────────────────────────── */
+.masthead {
+  display: flex; align-items: center; gap: 20px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--panel2), var(--panel));
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-mark {
+  width: 38px; height: 38px; border-radius: 10px; flex: none;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--amber), #ff8a3d);
+  box-shadow: 0 0 18px rgba(255,178,36,.35);
+}
+.brand-mark svg { width: 20px; height: 20px; stroke: #14100a; }
+.brand h1 { font-size: 17px; letter-spacing: .02em; white-space: nowrap; }
+.brand small { display: block; color: var(--faint); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+
+.onair {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 16px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--void);
+  font-family: var(--display); font-weight: 700; letter-spacing: .22em;
+  font-size: 12px; color: var(--faint);
+  transition: color .3s, border-color .3s, box-shadow .3s;
+}
+.onair::before {
+  content: ""; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--faint); transition: background .3s, box-shadow .3s;
+}
+.onair[data-live="true"] {
+  color: var(--amber); border-color: rgba(255,178,36,.5);
+  box-shadow: 0 0 22px rgba(255,178,36,.28), inset 0 0 12px rgba(255,178,36,.08);
+}
+.onair[data-hot="true"]::before {
+  background: var(--amber);
+  box-shadow: 0 0 12px var(--amber);
+}
+
+.mast-metrics {
+  margin-left: auto; display: flex; gap: 22px; align-items: baseline;
+  font-family: var(--mono); font-size: 12px; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.mast-metrics b { color: var(--text); font-weight: 600; }
+
+/* ── shell ──────────────────────────────────────────────────────── */
+.shell { display: grid; grid-template-columns: 190px 1fr; min-height: calc(100vh - 67px); }
+.rail {
+  border-right: 1px solid var(--line); background: var(--panel);
+  padding: 14px 10px; display: flex; flex-direction: column; gap: 4px;
+}
+.rail button {
+  display: flex; align-items: center; gap: 11px;
+  width: 100%; text-align: left;
+  padding: 10px 12px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--muted);
+  font-weight: 500; font-size: 13px; letter-spacing: .01em;
+  transition: background .15s, color .15s;
+}
+.rail button:hover { background: var(--panel2); color: var(--text); }
+.rail button[aria-selected="true"] {
+  background: var(--panel2); color: var(--amber);
+  box-shadow: inset 2px 0 0 var(--amber);
+}
+.rail svg { width: 17px; height: 17px; flex: none; }
+
+main { padding: 26px 30px 60px; max-width: 1280px; width: 100%; margin: 0 auto; min-width: 0; }
+.panel[hidden] { display: none; }
+.panel-head { margin-bottom: 22px; }
+.panel-head h2 { font-size: 21px; }
+.panel-head p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 14px; padding: 18px 20px;
+}
+.card h3 { font-size: 12px; letter-spacing: .16em; text-transform: uppercase;
+           color: var(--faint); margin-bottom: 14px; font-weight: 500; }
+.grid { display: grid; gap: 14px; }
+.empty { color: var(--faint); font-style: italic; margin: 6px 0; font-size: 13px; }
+
+/* ── console tiles ──────────────────────────────────────────────── */
+.tiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.tile b { display: block; font: 600 30px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.tile small { color: var(--muted); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.tile .bar { height: 3px; background: var(--void); border-radius: 2px; margin-top: 10px; overflow: hidden; }
+.tile .bar i { display: block; height: 100%; background: var(--cyan);
+               transform-origin: left; transform: scaleX(0); transition: transform .5s ease; }
+
+.chips { display: grid; gap: 8px; }
+.chip {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel2); font-size: 13px;
+}
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+.chip[data-kind="ready"]::before { background: var(--green); box-shadow: 0 0 8px rgba(67,217,163,.7); }
+.chip[data-kind="wait"]::before  { background: var(--amber); animation: blink 1.4s infinite; }
+.chip[data-kind="down"]::before  { background: var(--red); }
+.chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes blink { 50% { opacity: .3; } }
+
+.call-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.call-list li {
+  display: grid; grid-template-columns: 46px 1fr auto auto; gap: 12px;
+  padding: 8px 12px; border-radius: 8px; background: var(--panel2);
+  font-size: 13px; align-items: baseline;
+}
+.call-state { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+.call-state[data-state="active"] { color: var(--green); }
+.call-state[data-state="ended"]  { color: var(--faint); }
+.call-state[data-state="ringing"]{ color: var(--amber); }
+
+/* ── softphone ──────────────────────────────────────────────────── */
+.softphone-grid { grid-template-columns: minmax(300px, 380px) 1fr; align-items: start; }
+.stage { display: grid; justify-items: center; gap: 14px; }
+#vu-meter { width: 120px; height: 64px; }
+.phone-state-label { font: 500 19px var(--display); letter-spacing: .03em; }
+#phone-duration { color: var(--muted); font-size: 13px; min-height: 1em; }
+#waveform { width: 100%; max-width: 320px; height: 44px; opacity: .9; }
+
+.dial-input-row { display: flex; gap: 8px; width: 100%; }
+#dial-input {
+  flex: 1; background: var(--void); border: 1px solid var(--line);
+  border-radius: 10px; padding: 12px 14px;
+  font: 600 20px var(--mono); letter-spacing: .12em; text-align: center;
+  color: var(--text); min-width: 0;
+}
+#dial-input::placeholder { color: var(--faint); letter-spacing: .04em; font-size: 13px; }
+#dial-input:focus-visible { border-color: var(--cyan); }
+
+.dialpad { display: grid; grid-template-columns: repeat(3, 64px); gap: 8px; }
+.key {
+  height: 52px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--panel2); color: var(--text);
+  font: 600 18px var(--display);
+  transition: background .12s, transform .12s;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.key:hover { background: #1c2736; }
+.key:active { transform: scale(.94); }
+.key-aux { height: 40px; font-size: 13px; font-family: var(--body); color: var(--muted); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 0; border-radius: 999px; padding: 12px 34px;
+  font-weight: 600; font-size: 14px;
+  transition: filter .15s, background .15s;
+}
+.btn:hover { filter: brightness(1.12); }
+.btn[hidden] { display: none; }
+.btn-call   { background: var(--green); color: #07130d; }
+.btn-hangup { background: var(--red); color: #160707; }
+.btn-ghost {
+  background: transparent; border: 1px solid var(--line);
+  color: var(--muted); border-radius: 8px; padding: 6px 14px; font-size: 12px;
+}
+.btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+.btn-danger-ghost {
+  background: transparent; border: 1px solid transparent;
+  color: var(--faint); border-radius: 8px; padding: 6px 14px; font-size: 12px;
+}
+.btn-danger-ghost:hover { color: var(--red); }
+.btn-primary { background: var(--amber); color: #171003; border-radius: 10px; padding: 10px 22px; }
+
+.line-selects { display: grid; gap: 8px; width: 100%; }
+.field label { display: block; font-size: 11px; letter-spacing: .12em;
+               text-transform: uppercase; color: var(--faint); margin-bottom: 4px; }
+select, textarea {
+  width: 100%; background: var(--void); border: 1px solid var(--line);
+  border-radius: 9px; padding: 9px 12px; color: var(--text);
+}
+textarea { resize: vertical; font-family: var(--mono); font-size: 13px; line-height: 1.6; }
+select option { background: var(--panel); color: var(--text); }
+
+/* transcript */
+.transcript-card { display: flex; flex-direction: column; min-height: 520px; }
+#transcript-feed { flex: 1; overflow-y: auto; display: grid; gap: 10px; align-content: start;
+                   padding-right: 6px; overscroll-behavior: contain; }
+.bubble { max-width: 78%; padding: 10px 14px; border-radius: 14px; font-size: 13.5px; }
+.bubble-role { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+               color: var(--faint); margin-bottom: 3px; }
+.bubble-caller { justify-self: start; background: var(--panel2); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.bubble-agent  { justify-self: end; background: rgba(61,214,245,.08); border: 1px solid rgba(61,214,245,.25); border-bottom-right-radius: 4px; }
+.bubble p { margin: 0; overflow-wrap: break-word; }
+
+.lat-row { display: grid; grid-template-columns: 34px 1fr 52px; gap: 10px;
+           align-items: center; font-size: 12px; }
+.lat-track { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--void); }
+.lat-track i { display: block; height: 100%; }
+.lat-total { text-align: right; color: var(--muted); }
+
+/* ── extensions ─────────────────────────────────────────────────── */
+.ext-form { display: grid; grid-template-columns: 140px 1fr 220px auto; gap: 10px; margin-bottom: 16px; }
+.ext-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 16px; border-radius: 10px;
+  background: var(--panel2); border: 1px solid var(--line);
+}
+.ext-dot { width: 9px; height: 9px; border-radius: 50%; flex: none;
+           background: var(--green); box-shadow: 0 0 8px rgba(67,217,163,.6); }
+.ext-dot[data-busy="true"] { background: var(--amber); box-shadow: 0 0 8px rgba(255,178,36,.6); }
+.ext-id { display: grid; line-height: 1.3; min-width: 0; }
+.ext-name { color: var(--muted); font-size: 12.5px; overflow: hidden;
+            text-overflow: ellipsis; white-space: nowrap; }
+.ext-voice { margin-left: auto; color: var(--faint); font-size: 12px; font-family: var(--mono); }
+
+/* ── signals / terminal ─────────────────────────────────────────── */
+.term-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.filter-btn {
+  border: 1px solid var(--line); background: transparent; color: var(--faint);
+  border-radius: 999px; padding: 4px 14px; font-size: 12px;
+}
+.filter-btn[aria-pressed="true"] { color: var(--cyan); border-color: var(--cyan); }
+.term-controls { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.switch { display: inline-flex; gap: 6px; align-items: center;
+          font-size: 12px; color: var(--muted); cursor: pointer; }
+#log-stream {
+  height: 520px; overflow-y: auto; background: var(--void);
+  border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+  font: 400 12.5px/1.75 var(--mono); overscroll-behavior: contain;
+}
+.log-row { white-space: pre-wrap; word-break: break-word; }
+.log-time { color: var(--faint); margin-right: 10px; }
+.log-info  .log-text { color: var(--muted); }
+.log-warn  .log-text { color: var(--amber); }
+.log-error .log-text { color: var(--red); }
+.log-ok    .log-text { color: var(--green); }
+
+/* ── agent settings ─────────────────────────────────────────────── */
+.agent-grid { grid-template-columns: 1fr 340px; align-items: start; }
+.kv { display: grid; gap: 10px; }
+.kv > div { display: flex; justify-content: space-between; gap: 12px;
+            border-bottom: 1px dashed var(--line); padding-bottom: 9px; font-size: 13px; }
+.kv span:first-child { color: var(--muted); }
+
+/* ── whatsapp ───────────────────────────────────────────────────── */
+.wa-grid { grid-template-columns: minmax(280px, 360px) 1fr; }
+.wa-dot { width: 10px; height: 10px; border-radius: 50%; flex: none;
+          background: var(--faint); transition: background .3s, box-shadow .3s; }
+.wa-dot[data-state="connected"]   { background: var(--green);
+                                    box-shadow: 0 0 10px rgba(67,217,163,.7); }
+.wa-dot[data-state="qr_pending"]  { background: var(--amber); animation: blink 1.2s infinite; }
+.wa-dot[data-state="disconnected"], .wa-dot[data-state="offline"] {
+  background: var(--red); }
+
+/* ── model hub ──────────────────────────────────────────────────── */
+.tier-badge {
+  font-size: 10px; letter-spacing: .12em; font-weight: 600;
+  padding: 3px 9px; border-radius: 999px;
+}
+.tier-badge[data-tier="free"]     { background: rgba(67,217,163,.15); color: var(--green); }
+.tier-badge[data-tier="freemium"] { background: rgba(61,214,245,.14); color: var(--cyan); }
+.tier-badge[data-tier="paid"]     { background: rgba(255,178,36,.13); color: var(--amber); }
+.prov-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.prov-name { font: 600 15px var(--display); }
+.prov-note { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 4px 0 12px; }
+.prov-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.prov-row input, .prov-row select {
+  flex: 1; min-width: 0; background: var(--void);
+  border: 1px solid var(--line); border-radius: 9px;
+  padding: 8px 11px; color: var(--text); font-size: 12.5px;
+}
+.prov-test { font-size: 11.5px; font-family: var(--mono); color: var(--cyan);
+             white-space: pre-wrap; word-break: break-word; margin-top: 8px; }
+.model-browser input {
+  width: 100%; background: var(--void); border: 1px solid var(--line);
+  border-radius: 8px; padding: 7px 10px; color: var(--text); font-size: 12px;
+}
+.model-list {
+  list-style: none; margin: 8px 0 0; padding: 4px;
+  max-height: 240px; overflow-y: auto;
+  background: var(--void); border: 1px solid var(--line); border-radius: 8px;
+  overscroll-behavior: contain;
+}
+.model-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 9px; border-radius: 6px; cursor: pointer;
+  font-size: 12px; transition: background .1s;
+}
+.model-row:hover { background: var(--panel2); }
+.model-row .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── history ────────────────────────────────────────────────────── */
+.hist-row {
+  background: var(--panel2); border: 1px solid var(--line);
+  border-radius: 10px; overflow: hidden;
+}
+.hist-summary {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 14px; cursor: pointer; user-select: none;
+  transition: background .15s; flex-wrap: wrap;
+}
+.hist-summary:hover { background: #1c2736; }
+.hist-peer { font: 600 14px var(--display); color: var(--text); }
+.hist-meta { display: flex; gap: 10px; margin-left: auto;
+             font-size: 11.5px; color: var(--muted);
+             font-family: var(--mono); font-variant-numeric: tabular-nums;
+             flex-wrap: wrap; }
+.chan-badge { font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase;
+              padding: 3px 8px; border-radius: 999px; flex: none; }
+.chan-badge[data-chan="softphone"] { background: rgba(61,214,245,.13); color: var(--cyan); }
+.chan-badge[data-chan="whatsapp"]  { background: rgba(67,217,163,.13); color: var(--green); }
+.hist-detail { border-top: 1px solid var(--line); padding: 14px;
+               display: grid; gap: 8px; max-height: 420px; overflow-y: auto; }
+
+/* ── toast ──────────────────────────────────────────────────────── */
+#toast {
+  position: fixed; right: 24px; bottom: 24px; z-index: 90;
+  max-width: 360px; padding: 13px 20px;
+  background: var(--panel2); border: 1px solid var(--line); border-left: 3px solid var(--cyan);
+  border-radius: 10px; font-size: 13.5px;
+  transform: translateY(80px); opacity: 0; visibility: hidden;
+  transition: transform .3s ease, opacity .3s ease, visibility .3s;
+}
+#toast.show { transform: translateY(0); opacity: 1; visibility: visible; }
+#toast[data-kind="ok"]  { border-left-color: var(--green); }
+#toast[data-kind="err"] { border-left-color: var(--red); }
+
+/* ── responsive ─────────────────────────────────────────────────── */
+@media (max-width: 1080px) {
+  .softphone-grid, .agent-grid, .wa-grid { grid-template-columns: 1fr; }
+  .ext-form { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 720px) {
+  .shell { grid-template-columns: 1fr; }
+  .rail { flex-direction: row; overflow-x: auto; border-right: 0;
+          border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
+  .rail button { width: auto; white-space: nowrap; }
+  .mast-metrics span:nth-child(n+3) { display: none; }
+  main { padding: 18px 14px 60px; }
+  .dialpad { grid-template-columns: repeat(3, minmax(56px, 72px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<!-- ══ MASTHEAD ══════════════════════════════════════════════════ -->
+<header class="masthead">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+        <path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4"/>
+      </svg>
+    </span>
+    <div>
+      <h1>VOX<span style="color:var(--amber)">·</span>OPS</h1>
+      <small translate="no">AI Calling Agent</small>
+    </div>
+  </div>
+
+  <output class="onair" id="onair" aria-live="polite">OFF AIR</output>
+
+  <div class="mast-metrics" aria-label="System vitals">
+    <span>CPU <b id="m-cpu">–</b></span>
+    <span>RAM <b id="m-ram">–</b></span>
+    <span>CALLS <b id="m-calls">0</b></span>
+    <span>UPTIME <b id="m-uptime">00:00:00</b></span>
+  </div>
+</header>
+
+<div class="shell">
+
+<!-- ══ RAIL ══════════════════════════════════════════════════════ -->
+<nav class="rail" aria-label="Sections">
+  <button id="tab-setup" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"/><path d="M22 4 12 14l-3-3"/></svg>
+    Setup
+  </button>
+  <button id="tab-console" aria-selected="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+    Console
+  </button>
+  <button id="tab-softphone" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.7 3.6a2 2 0 0 1-.6 1.9l-1.3 1.3a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.9-.6l3.6.7a2 2 0 0 1 1.7 2z"/></svg>
+    Softphone
+  </button>
+  <button id="tab-agent" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    Agent Brain
+  </button>
+  <button id="tab-extensions" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h0"/></svg>
+    Extensions
+  </button>
+  <button id="tab-hub" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7M14 17.5h7"/></svg>
+    Model Hub
+  </button>
+  <button id="tab-history" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg>
+    History
+  </button>
+  <button id="tab-whatsapp" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+    WhatsApp
+  </button>
+  <button id="tab-signals" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+    Signal Log
+  </button>
+</nav>
+
+<main id="main">
+
+<!-- ══ SETUP ═════════════════════════════════════════════════════ -->
+<section class="panel" id="panel-setup" aria-labelledby="h-setup" hidden>
+  <div class="panel-head">
+    <h2 id="h-setup">Setup Checklist</h2>
+    <p>Terminal se bhi ho sakta hai: <code class="mono">python main.py --setup</code></p>
+  </div>
+
+  <div id="setup-banner" class="card" style="margin-bottom:14px;border-color:var(--amber)">
+    <b id="setup-verdict">Checking environment…</b>
+    <p class="empty" style="margin:4px 0 0" id="setup-sub"></p>
+  </div>
+
+  <div id="setup-checks" class="grid tiles"></div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Quick Keys — free tier (baad me Model Hub me aur)</h3>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+      <div class="field"><label for="sk-groq">Groq · console.groq.com/keys</label>
+        <input id="sk-groq" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false"
+               style="width:100%;background:var(--void);border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--text)"></div>
+      <div class="field"><label for="sk-gemini">Gemini · aistudio.google.com/apikey</label>
+        <input id="sk-gemini" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false"
+               style="width:100%;background:var(--void);border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--text)"></div>
+      <div class="field"><label for="sk-cerebras">Cerebras · cloud.cerebras.ai</label>
+        <input id="sk-cerebras" type="password" placeholder="csk-…" autocomplete="off" spellcheck="false"
+               style="width:100%;background:var(--void);border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--text)"></div>
+    </div>
+    <button class="btn btn-primary" id="btn-save-keys" style="margin-top:12px">Save Keys &amp; Re-check</button>
+  </div>
+</section>
+
+<!-- ══ CONSOLE ═══════════════════════════════════════════════════ -->
+<section class="panel" id="panel-console" aria-labelledby="h-console">
+  <div class="panel-head">
+    <h2 id="h-console">Console</h2>
+    <p>Live view of engines, lines and recent traffic.</p>
+  </div>
+
+  <div class="grid tiles" style="margin-bottom:14px">
+    <div class="card tile"><small>CPU</small><b id="m-cpu2">–</b>
+      <div class="bar"><i id="bar-cpu"></i></div></div>
+    <div class="card tile"><small>Memory</small><b id="m-ram2">–</b>
+      <div class="bar"><i id="bar-ram"></i></div>
+      <p class="empty mono" id="m-ram-detail" style="font-size:11px"></p></div>
+    <div class="card tile"><small>Active Calls</small><b id="m-calls2">0</b></div>
+    <div class="card tile"><small>AI Sessions</small><b id="m-sessions">0</b></div>
+    <div class="card tile"><small>Extensions</small><b id="m-ext">0</b></div>
+  </div>
+
+  <div class="grid" style="grid-template-columns: repeat(auto-fit,minmax(280px,1fr))">
+    <div class="card">
+      <h3>Pipeline Engines</h3>
+      <div class="chips">
+        <div class="chip" id="chip-stt" data-kind="wait"><span class="chip-label">Whisper loading…</span></div>
+        <div class="chip" id="chip-llm" data-kind="wait"><span class="chip-label">LLM probing…</span></div>
+        <div class="chip" id="chip-tts" data-kind="ready"><span class="chip-label">Edge-TTS</span></div>
+        <div class="chip" id="chip-sip" data-kind="ready"><span class="chip-label">Extensions</span></div>
+      </div>
+      <p class="empty" style="margin-top:12px">Audio path: mic → VAD → Whisper → Ollama → Edge-TTS.</p>
+    </div>
+
+    <div class="card">
+      <h3>Recent Traffic</h3>
+      <ul class="call-list" id="call-log-list">
+        <li><span class="mono">--:--</span><span>No calls placed yet.</span><span></span><span></span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══ SOFTPHONE ═════════════════════════════════════════════════ -->
+<section class="panel" id="panel-softphone" aria-labelledby="h-softphone" hidden>
+  <div class="panel-head">
+    <h2 id="h-softphone">Browser Line</h2>
+    <p>Dial an extension and talk. Press <kbd>Esc</kbd> any time to hang up.</p>
+  </div>
+
+  <div class="grid softphone-grid">
+    <!-- stage -->
+    <div class="card stage">
+      <canvas id="vu-meter" width="120" height="64" role="img" aria-label="Microphone level meter"></canvas>
+      <output class="phone-state-label" id="phone-state" aria-live="polite">Standby</output>
+      <span class="mono" id="phone-duration"></span>
+      <canvas id="waveform" width="320" height="44" hidden aria-hidden="true"></canvas>
+
+      <div class="dial-input-row">
+        <input id="dial-input" inputmode="tel" autocomplete="off" spellcheck="false"
+               placeholder="Extension…" maxlength="12" aria-label="Extension number to dial">
+        <button class="btn-ghost" id="dial-backspace" aria-label="Delete last digit">⌫</button>
+        <button class="btn-ghost" id="dial-clear" aria-label="Clear entry">CLR</button>
+      </div>
+
+      <div class="dialpad" role="group" aria-label="Dialpad">
+        <button class="key" data-k="1">1</button><button class="key" data-k="2">2</button><button class="key" data-k="3">3</button>
+        <button class="key" data-k="4">4</button><button class="key" data-k="5">5</button><button class="key" data-k="6">6</button>
+        <button class="key" data-k="7">7</button><button class="key" data-k="8">8</button><button class="key" data-k="9">9</button>
+        <button class="key" data-k="*">*</button><button class="key" data-k="0">0</button><button class="key" data-k="#">#</button>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-call" id="btn-call">Start Call</button>
+        <button class="btn btn-hangup" id="btn-hangup" hidden>Hang Up</button>
+      </div>
+
+      <div class="line-selects">
+        <div class="field">
+          <label for="dial-voice">Agent Voice</label>
+          <select id="dial-voice">
+            <option value="en-US-AriaNeural">English · Aria</option>
+            <option value="en-US-GuyNeural">English · Guy</option>
+            <option value="en-GB-SoniaNeural">British · Sonia</option>
+            <option value="hi-IN-SwaraNeural">हिन्दी · Swara</option>
+            <option value="hi-IN-MadhurNeural">हिन्दी · Madhur</option>
+            <option value="en-IN-PrabhatNeural">Hinglish · Prabhat</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dial-provider">Brain Route</label>
+          <select id="dial-provider">
+            <option value="auto">Auto (local first)</option>
+            <option value="ollama">Ollama only</option>
+            <option value="groq">Groq only</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- transcript -->
+    <div class="grid" style="align-content:start">
+      <div class="card transcript-card">
+        <h3>Conversation</h3>
+        <div id="transcript-feed" aria-live="polite">
+          <p class="empty">Conversation appears here once the line opens…</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Turn Latency <span style="letter-spacing:0;text-transform:none;color:var(--faint)">(STT · LLM · TTS)</span></h3>
+        <div id="latency-bars" class="kv" style="gap:8px">
+          <p class="empty">Each completed turn plots its pipeline cost here.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ AGENT BRAIN ═══════════════════════════════════════════════ -->
+<section class="panel" id="panel-agent" aria-labelledby="h-agent" hidden>
+  <div class="panel-head">
+    <h2 id="h-agent">Agent Brain</h2>
+    <p>Personality, voice and routing apply to every new session instantly.</p>
+  </div>
+
+  <div class="grid agent-grid">
+    <div class="card">
+      <h3>System Prompt</h3>
+      <div class="field">
+        <label for="sys-prompt">Instructions the model receives before every turn</label>
+        <textarea id="sys-prompt" rows="12" spellcheck="false"
+          placeholder="You are VOX, a friendly AI voice agent…"></textarea>
+      </div>
+      <div class="field" style="margin-top:14px">
+        <label for="set-voice">Default Voice</label>
+        <select id="set-voice">
+          <option value="en-US-AriaNeural">English · Aria</option>
+          <option value="en-US-GuyNeural">English · Guy</option>
+          <option value="en-GB-SoniaNeural">British · Sonia</option>
+          <option value="hi-IN-SwaraNeural">हिन्दी · Swara</option>
+          <option value="hi-IN-MadhurNeural">हिन्दी · Madhur</option>
+          <option value="en-IN-PrabhatNeural">Hinglish · Prabhat</option>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">
+        <div class="field">
+          <label for="set-provider">Brain Route</label>
+          <select id="set-provider">
+            <option value="auto">Auto (local first)</option>
+            <option value="ollama">Ollama only</option>
+            <option value="groq">Groq only</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="set-rate">Speech Rate</label>
+          <select id="set-rate">
+            <option value="-20%">Slow −20%</option>
+            <option value="-10%">Slightly slow −10%</option>
+            <option value="+0%" selected>Normal</option>
+            <option value="+10%">Slightly fast +10%</option>
+            <option value="+20%">Fast +20%</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btn-save" style="margin-top:16px;width:100%">Save Configuration</button>
+    </div>
+
+    <div class="grid" style="align-content:start">
+      <div class="card">
+        <h3>Model Registry</h3>
+        <div class="kv">
+          <div><span>Whisper STT</span><b class="mono" id="info-whisper">–</b></div>
+          <div><span>Ollama LLM</span><b class="mono" id="info-ollama">–</b></div>
+          <div><span>Groq fallback</span><b class="mono" id="info-groq">–</b></div>
+          <div><span>Audio format</span><b class="mono" id="info-sample">–</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Cost Sheet</h3>
+        <div class="kv">
+          <div><span>Telephony</span><b style="color:var(--green)">₹0 · virtual SIP</b></div>
+          <div><span>Transcription</span><b style="color:var(--green)">₹0 · local Whisper</b></div>
+          <div><span>Inference</span><b style="color:var(--green)">₹0 · local Ollama</b></div>
+          <div><span>Voice out</span><b style="color:var(--green)">₹0 · Edge-TTS</b></div>
+        </div>
+        <p class="empty" style="margin-top:10px">Groq free tier engages automatically only if Ollama is down.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ EXTENSIONS ════════════════════════════════════════════════ -->
+<section class="panel" id="panel-extensions" aria-labelledby="h-ext" hidden>
+  <div class="panel-head">
+    <h2 id="h-ext">Virtual Lines</h2>
+    <p>Every extension answers with the configured voice and shared brain.</p>
+  </div>
+
+  <div class="card">
+    <h3>New Extension</h3>
+    <form class="ext-form" id="ext-form">
+      <div class="field">
+        <label for="new-number">Number</label>
+        <input id="new-number" required placeholder="1004" inputmode="numeric"
+               autocomplete="off" spellcheck="false" maxlength="12"
+               style="width:100%;background:var(--void);border:1px solid var(--line);border-radius:9px;padding:9px 12px">
+      </div>
+      <div class="field">
+        <label for="new-name">Label</label>
+        <input id="new-name" required placeholder="Billing Desk"
+               autocomplete="organization" maxlength="60"
+               style="width:100%;background:var(--void);border:1px solid var(--line);border-radius:9px;padding:9px 12px">
+      </div>
+      <div class="field">
+        <label for="new-voice">Voice</label>
+        <select id="new-voice">
+          <option value="en-US-AriaNeural">English · Aria</option>
+          <option value="en-US-GuyNeural">English · Guy</option>
+          <option value="en-GB-SoniaNeural">British · Sonia</option>
+          <option value="hi-IN-SwaraNeural">हिन्दी · Swara</option>
+          <option value="hi-IN-MadhurNeural">हिन्दी · Madhur</option>
+          <option value="en-IN-PrabhatNeural">Hinglish · Prabhat</option>
+        </select>
+      </div>
+      <div class="field" style="justify-self:end;align-self:end">
+        <button type="submit" class="btn btn-primary" id="btn-add-ext">Create Line</button>
+      </div>
+    </form>
+    <div id="ext-list" style="display:grid;gap:8px"></div>
+  </div>
+</section>
+
+<!-- ══ MODEL HUB ═════════════════════════════════════════════════ -->
+<section class="panel" id="panel-hub" aria-labelledby="h-hub" hidden>
+  <div class="panel-head">
+    <h2 id="h-hub">Model Hub</h2>
+    <p>Ek brain, jitne chahe providers. Keys sirf aapke server pe (<code>data/secrets.json</code>) save hoti hain.</p>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
+      <div><small class="empty" style="margin:0">ACTIVE BRAIN</small>
+        <b class="mono" id="hub-primary" style="font-size:18px">–</b></div>
+      <div style="flex:1;min-width:240px"><small class="empty" style="margin:0">FALLBACK CHAIN</small>
+        <div id="hub-chain" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"></div></div>
+    </div>
+  </div>
+
+  <div id="provider-grid" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(330px,1fr))"></div>
+</section>
+
+<!-- ══ HISTORY ═══════════════════════════════════════════════════ -->
+<section class="panel" id="panel-history" aria-labelledby="h-history" hidden>
+  <div class="panel-head">
+    <h2 id="h-history">Call History</h2>
+    <p>Kis number pe call hua, kitni der, kya-kya bola — sab yahan saved.</p>
+  </div>
+
+  <div class="card">
+    <div class="term-bar">
+      <input id="hist-search" placeholder="Number ya text search…"
+             autocomplete="off" spellcheck="false" aria-label="Search history"
+             style="flex:1;min-width:200px;background:var(--void);border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--text)">
+      <select id="hist-channel" aria-label="Filter by channel" style="background:var(--void);border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--text)">
+        <option value="">All channels</option>
+        <option value="softphone">Softphone</option>
+        <option value="whatsapp">WhatsApp</option>
+      </select>
+    </div>
+    <div id="history-list" style="display:grid;gap:8px;margin-top:12px"></div>
+  </div>
+</section>
+
+<!-- ══ WHATSAPP ══════════════════════════════════════════════════ -->
+<section class="panel" id="panel-whatsapp" aria-labelledby="h-wa" hidden>
+  <div class="panel-head">
+    <h2 id="h-wa">WhatsApp Line</h2>
+    <p>Ek baar jod do — phir voice notes aur messages pe AI hamesha jawab dega.</p>
+  </div>
+
+  <div class="grid wa-grid">
+    <!-- connect card -->
+    <div class="card">
+      <h3>Connection</h3>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <span class="wa-dot" id="wa-dot"></span>
+        <b id="wa-state-label" style="font-family:var(--display)">Checking…</b>
+        <span class="mono empty" id="wa-user" style="margin:0;font-size:11px"></span>
+      </div>
+
+      <!-- QR -->
+      <figure id="wa-qr-box" hidden>
+        <img id="wa-qr-img" alt="WhatsApp QR code — scan with Linked Devices"
+             width="240" height="240" style="border-radius:12px;background:#fff;padding:8px">
+        <figcaption class="empty" style="font-size:11.5px">WhatsApp → Settings →
+          Linked Devices → Scan QR</figcaption>
+      </figure>
+
+      <!-- pairing -->
+      <div id="wa-pair-area" hidden>
+        <p class="empty" style="margin-bottom:8px">Ya bina QR ke number se link karo:</p>
+        <div style="display:flex;gap:8px">
+          <input id="wa-pair-phone" inputmode="tel" autocomplete="off" spellcheck="false"
+                 placeholder="919876543210…" maxlength="15"
+                 aria-label="Phone number with country code, digits only"
+                 style="flex:1;min-width:0;background:var(--void);border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--text)">
+          <button class="btn btn-primary" id="btn-wa-pair" style="padding:9px 16px;border-radius:9px">Pair</button>
+        </div>
+        <output id="wa-pair-code" class="mono"
+                style="display:none;text-align:center;font-size:30px;letter-spacing:.3em;
+                       color:var(--amber);padding:14px 0 4px"></output>
+        <p class="empty" id="wa-pair-hint" style="font-size:11px;display:none">
+          WhatsApp → Settings → Linked Devices → Link with phone number → ye code daalo</p>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <button class="btn-ghost" id="btn-wa-refresh">Refresh</button>
+        <button class="btn-danger-ghost" id="btn-wa-logout">Unlink</button>
+      </div>
+    </div>
+
+    <!-- chats + tests -->
+    <div class="grid" style="align-content:start">
+      <div class="card">
+        <h3>Pipeline Self-Test <span style="letter-spacing:0;text-transform:none;color:var(--faint)">(bina real phone)</span></h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn-ghost" id="btn-wa-test-text">Test text → LLM</button>
+          <button class="btn-ghost" id="btn-wa-test-voice">Test voice note roundtrip</button>
+          <input id="wa-test-text" value="Hello! Kaam kaise karta hai?" spellcheck="false"
+                 aria-label="Test message text"
+                 style="flex:1;min-width:180px;background:var(--void);border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--text)">
+        </div>
+        <pre id="wa-test-result" class="mono" style="display:none;background:var(--void);
+             border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px;
+             font-size:12px;overflow-x:auto;color:var(--cyan)"></pre>
+      </div>
+
+      <div class="card">
+        <h3>Live Chats</h3>
+        <div id="wa-chat-feed" class="kv" style="gap:6px">
+          <p class="empty">Koi chat nahi — message aane yahan dikhega.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ SIGNAL LOG ════════════════════════════════════════════════ -->
+<section class="panel" id="panel-signals" aria-labelledby="h-signals" hidden>
+  <div class="panel-head">
+    <h2 id="h-signals">Signal Log</h2>
+    <p>Raw pipeline telemetry streamed over WebSocket.</p>
+  </div>
+
+  <div class="card">
+    <div class="term-bar" role="group" aria-label="Log filters">
+      <button class="filter-btn" data-filter="all" aria-pressed="true">All</button>
+      <button class="filter-btn" data-filter="stt" aria-pressed="false">STT</button>
+      <button class="filter-btn" data-filter="llm" aria-pressed="false">LLM</button>
+      <button class="filter-btn" data-filter="tts" aria-pressed="false">TTS</button>
+      <button class="filter-btn" data-filter="call" aria-pressed="false">Calls</button>
+      <button class="filter-btn" data-filter="system" aria-pressed="false">System</button>
+      <span class="term-controls">
+        <label class="switch"><input type="checkbox" id="autoscroll-toggle" checked> Auto-scroll</label>
+        <button class="btn-ghost" id="btn-clear-log">Clear</button>
+      </span>
+    </div>
+    <div id="log-stream" style="margin-top:12px" role="log" aria-label="Live signal log"></div>
+  </div>
+</section>
+
+</main>
+</div><!-- /shell -->
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="/static/js/terminal.js"></script>
+<script src="/static/js/phone.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

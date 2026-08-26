@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vox-ai-calling-agent"
+version = "2.1.0"
+description = "VOX — self-hosted AI calling agent: browser softphone + WhatsApp channel + multi-provider LLM gateway. Zero paid APIs."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "VOX Contributors" }]
+keywords = ["ai", "voice-agent", "whatsapp", "ollama", "whisper", "tts", "self-hosted"]
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.27",
+  "websockets>=12.0",
+  "httpx>=0.26",
+  "psutil>=5.9",
+  "numpy>=1.24",
+  "faster-whisper>=1.0",
+  "edge-tts>=6.1",
+  "textual>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+vox = "vox_cli:main"
+
+[tool.setuptools]
+py-modules = ["vox_cli", "config", "main"]
+
+[tool.setuptools.packages.find]
+include = ["core*", "server*"]
+exclude = ["data*", "whatsapp*", "static*", "templates*"]
