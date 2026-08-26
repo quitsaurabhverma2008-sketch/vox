@@ -21,7 +21,7 @@ bash install.sh
 
 **Bina clone ke (curl | bash):**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/quitsaurabhverma2008-sketch/vox-ai-calling-agent/main/remote-install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/quitsaurabhverma2008-sketch/vox/main/remote-install.sh | bash
 ```
 
 **npm se (GitHub Packages):**

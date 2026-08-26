@@ -6,10 +6,10 @@
     "ai", "voice-agent", "calling", "whatsapp", "whisper",
     "ollama", "llm-gateway", "tts", "self-hosted", "sip"
   ],
-  "homepage": "https://github.com/quitsaurabhverma2008-sketch/vox-ai-calling-agent#readme",
+  "homepage": "https://github.com/quitsaurabhverma2008-sketch/vox#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/quitsaurabhverma2008-sketch/vox-ai-calling-agent.git"
+    "url": "git+https://github.com/quitsaurabhverma2008-sketch/vox.git"
   },
   "license": "MIT",
   "author": "VOX Contributors",

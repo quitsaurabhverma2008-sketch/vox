@@ -2,14 +2,14 @@
 # ─────────────────────────────────────────────────────────────────────
 #  VOX · Remote bootstrap — ek line me install (curl | bash safe)
 #
-#  curl -fsSL https://raw.githubusercontent.com/quitsaurabhverma2008-sketch/vox-ai-calling-agent/main/remote-install.sh | bash
+#  curl -fsSL https://raw.githubusercontent.com/quitsaurabhverma2008-sketch/vox/main/remote-install.sh | bash
 #
 #  Repo ko ~/vox-ai-calling-agent me clone karke full installer chalata hai.
 # ─────────────────────────────────────────────────────────────────────
 set -euo pipefail
 
 G=$'\033[1;32m'; B=$'\033[1;36m'; R=$'\033[1;31m'; N=$'\033[0m'
-REPO="https://github.com/quitsaurabhverma2008-sketch/vox-ai-calling-agent.git"
+REPO="https://github.com/quitsaurabhverma2008-sketch/vox.git"
 DIR="${HOME:-~}/vox-ai-calling-agent"
 
 echo "${B}VOX · AI Calling Agent — bootstrap${N}"
