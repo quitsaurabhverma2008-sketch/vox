@@ -74,9 +74,9 @@ function main() {
   }
   if (fs.readFileSync(MARKER || '/nonexistent', 'utf8').trim() !== reqHash
       || !fs.existsSync(MARKER)) {
-    log('installing python dependencies (~150 MB, one-time)…');
+    console.log('\x1b[1;33m  ⏳ Download live chal raha hai — % aur speed niche…\x1b[0m');
     sh(`"${pip}" install --upgrade pip -q`);
-    sh(`"${pip}" install -r "${path.join(TARGET, 'requirements.txt')}" -q`);
+    sh(`"${pip}" install -r "${path.join(TARGET, 'requirements.txt')}" --progress-bar on`);
     fs.writeFileSync(MARKER, reqHash);
     ok('dependencies ready');
   } else {
@@ -89,7 +89,7 @@ function main() {
     try { execSync('node --version', { stdio: 'ignore' });
       if (!fs.existsSync(sidecar_modules)) {
         log('whatsapp sidecar deps (npm)…');
-        sh('npm install --no-audit --no-fund --allow-git=all --silent',
+        sh('npm install --no-audit --no-fund --allow-git=all',
            { cwd: path.join(TARGET, 'whatsapp', 'sidecar') });
       }
       ok('sidecar ready');

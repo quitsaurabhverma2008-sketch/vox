@@ -73,14 +73,16 @@ if [ ! -d venv ]; then "$PY" -m venv venv; ok "venv created"; else ok "venv exis
 source venv/bin/activate
 
 step "3/6  Python dependencies (~150 MB first run)"
+echo "${Y}  ⏳ Download live chal raha hai — % aur speed niche dikhega…${N}"
 pip install --upgrade pip -q
-pip install -r requirements.txt -q
+pip install -r requirements.txt --progress-bar on
 ok "Python packages installed"
 
 step "4/6  WhatsApp sidecar dependencies (npm)"
 ( cd whatsapp/sidecar
   if [ ! -d node_modules ]; then
-    npm install --no-audit --no-fund --allow-git=all --silent \
+    echo "${Y}  ⏳ npm packages aa rahe hain…${N}"
+    npm install --no-audit --no-fund --allow-git=all \
       && ok "sidecar deps installed" \
       || warn "npm install failed — run: cd whatsapp/sidecar && npm i --allow-git=all"
   else ok "sidecar deps exist"; fi )
