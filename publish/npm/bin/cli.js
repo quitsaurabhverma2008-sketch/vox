@@ -29,12 +29,20 @@ function sh(cmd, opts = {}) {
 }
 
 function findPython() {
-  for (const c of ['python3.12', 'python3.11', 'python3.10', 'python3', 'python']) {
+  const candidates = [
+    '/usr/bin/python3.13', '/usr/bin/python3.12', '/usr/bin/python3.11',
+    '/usr/bin/python3.10', '/usr/bin/python3', 'python3.13', 'python3.12',
+    'python3.11', 'python3.10', 'python3', 'python',
+  ];
+  for (const c of candidates) {
+    let p = '';
+    try { p = execSync(`command -v ${c} || true`, { shell: '/bin/bash' }).toString().trim(); } catch {}
+    if (!p) continue;
+    if (p.includes('com.termux')) continue;          // Termux leak guard
     try {
       const v = execSync(`${c} --version`).toString();
-      const minor = parseInt((v.match(/Python (\d+)\.(\d+)/) || [])[2] || '0', 10);
-      const major = parseInt((v.match(/Python (\d+)\.(\d+)/) || [])[1] || '0', 10);
-      if (major >= 3 && minor >= 10) return c;
+      const m = v.match(/Python (\d+)\.(\d+)/);
+      if (m && +m[1] >= 3 && +m[2] >= 10) return c;
     } catch { /* next */ }
   }
   die('Python ≥3.10 not found — https://python.org se install karo.');
@@ -76,7 +84,7 @@ function main() {
       || !fs.existsSync(MARKER)) {
     console.log('\x1b[1;33m  ⏳ Download live chal raha hai — % aur speed niche…\x1b[0m');
     sh(`"${pip}" install --upgrade pip -q`);
-    sh(`"${pip}" install -r "${path.join(TARGET, 'requirements.txt')}" --progress-bar on`);
+    sh(`"${pip}" install --only-binary=:all: --prefer-binary -r "${path.join(TARGET, 'requirements.txt')}" --progress-bar on`);
     fs.writeFileSync(MARKER, reqHash);
     ok('dependencies ready');
   } else {

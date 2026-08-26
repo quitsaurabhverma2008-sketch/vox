@@ -23,10 +23,15 @@ else PKG=""; warn "No known package manager — install python3/node/ffmpeg manu
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
-# Python 3.10+
+# Python 3.10+ — DISTRO wala hi (Termux/proot leak reject karo)
 PY=""
-for c in python3.12 python3.11 python3.10 python3; do
-  if have "$c" && "$c" -c 'import sys; sys.exit(0 if sys.version_info>=(3,10) else 1)'; then PY="$c"; break; fi
+PY_CANDIDATES="/usr/bin/python3.13 /usr/bin/python3.12 /usr/bin/python3.11 /usr/bin/python3.10 /usr/bin/python3 python3.13 python3.12 python3.11 python3.10 python3"
+for c in $PY_CANDIDATES; do
+  have "$c" || continue
+  exe="$(command -v "$c")"
+  case "$exe" in *com.termux*) continue ;; esac          # Termux binary? skip
+  "$c" -c 'import sys; sys.exit(0 if sys.version_info>=(3,10) else 1)' 2>/dev/null || continue
+  PY="$c"; break
 done
 if [ -z "$PY" ]; then
   step "Python ≥3.10 missing — installing"
@@ -37,21 +42,22 @@ if [ -z "$PY" ]; then
     brew)    brew install python@3.12 ;;
     *)       fail "Install Python ≥3.10 from https://python.org and re-run."; exit 1 ;;
   esac
-  PY=python3
+  PY=/usr/bin/python3
 fi
-ok "Python: $($PY --version)"
+ok "Python: $($PY --version) ($(command -v "$PY"))"
 
 # Node ≥18 (WhatsApp sidecar)
 if ! have node || ! node -e 'process.exit(process.versions.node.split(".")[0]>=18?0:1)' 2>/dev/null; then
   step "Node.js ≥18 missing — installing"
   case "$PKG" in
-    apt-get) curl -fsSL https://deb.nodesource.com/setup_20.x | $SUDO bash - && $SUDO apt-get install -y nodejs ;;
-    dnf)     curl -fsSL https://rpm.nodesource.com/setup_20.x | $SUDO bash - && $SUDO dnf install -y nodejs ;;
+    apt-get) curl -fsSL https://deb.nodesource.com/setup_20.x | $SUDO bash - && $SUDO apt-get install -y nodejs npm ;;
+    dnf)     curl -fsSL https://rpm.nodesource.com/setup_20.x | $SUDO bash - && $SUDO dnf install -y nodejs npm ;;
     pacman)  $SUDO pacman -Sy --noconfirm nodejs npm ;;
     brew)    brew install node@20 ;;
     *)       fail "Install Node ≥18 from https://nodejs.org and re-run."; exit 1 ;;
   esac
 fi
+have npm || { case "$PKG" in apt-get) $SUDO apt-get install -y npm ;; esac; }
 ok "Node: $(node --version)"
 
 # ffmpeg (voice-note conversion)
@@ -68,14 +74,22 @@ fi
 have ffmpeg && ok "ffmpeg: $(ffmpeg -version | head -1 | cut -d' ' -f3)"
 
 step "2/6  Python virtual environment"
+# purana venv agar Termux python se bana tha → naya banao
+if [ -e venv/bin/python ] && readlink -f venv/bin/python 2>/dev/null | grep -q com.termux; then
+  warn "venv Termux-python se bana tha — recreating with distro python"
+  rm -rf venv
+fi
 if [ ! -d venv ]; then "$PY" -m venv venv; ok "venv created"; else ok "venv exists"; fi
 # shellcheck disable=SC1091
 source venv/bin/activate
+ok "venv python: $(python --version) ($(command -v python | head -1))"
 
 step "3/6  Python dependencies (~150 MB first run)"
-echo "${Y}  ⏳ Download live chal raha hai — % aur speed niche dikhega…${N}"
+echo "${Y}  ⏳ Download live chal raha hai — % aur speed niche…${N}"
 pip install --upgrade pip -q
-pip install -r requirements.txt --progress-bar on
+# sirf prebuilt wheels — proot/ARM me source-compile kabhi mat karo
+pip install --only-binary=:all: --prefer-binary \
+    -r requirements.txt --progress-bar on
 ok "Python packages installed"
 
 step "4/6  WhatsApp sidecar dependencies (npm)"
