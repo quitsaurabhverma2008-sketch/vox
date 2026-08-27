@@ -9,6 +9,8 @@ jobs:
   pypi:
     name: PyPI · pip install vox-ai-calling-agent
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
